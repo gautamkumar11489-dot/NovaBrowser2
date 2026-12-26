@@ -1,4 +1,3 @@
-Two quick syntax snags in that file (Name: needs lowercase name:, and the v1.1.0 step got pasted onto the fi line of the old v1.0.0 block). Select all in .github/workflows/build.yaml and replace it with this clean version:
 name: Build NOVA Browser APK from ZIP
 
 on:
@@ -74,4 +73,3 @@ jobs:
               --title "NOVA Browser v1.1.0" \
               --notes "Auto-hiding 120Hz bottom chrome, video-only PiP with Play/Pause controls, Background Play, swipe-to-close tabs with Undo, Predictive Back, MutationObserver ad blocking, and locked Noto Sans typography."
           fi
-
