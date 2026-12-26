@@ -1,3 +1,4 @@
+Two quick syntax snags in that file (Name: needs lowercase name:, and the v1.1.0 step got pasted onto the fi line of the old v1.0.0 block). Select all in .github/workflows/build.yaml and replace it with this clean version:
 name: Build NOVA Browser APK from ZIP
 
 on:
@@ -65,11 +66,12 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          cp work/NovaBrowser/app/build/outputs/apk/debug/app-debug.apk NOVA-Browser-v1.0.0.apk
-          if gh release view v1.0.0 >/dev/null 2>&1; then
-            gh release upload v1.0.0 NOVA-Browser-v1.0.0.apk --clobber
+          cp work/NovaBrowser/app/build/outputs/apk/debug/app-debug.apk NOVA-Browser-v1.1.0.apk
+          if gh release view v1.1.0 >/dev/null 2>&1; then
+            gh release upload v1.1.0 NOVA-Browser-v1.1.0.apk --clobber
           else
-            gh release create v1.0.0 NOVA-Browser-v1.0.0.apk \
-              --title "NOVA Browser v1.0.0" \
-              --notes "Installable NOVA Browser Android APK (minSdk 24, zero third-party dependencies)."
+            gh release create v1.1.0 NOVA-Browser-v1.1.0.apk \
+              --title "NOVA Browser v1.1.0" \
+              --notes "Auto-hiding 120Hz bottom chrome, video-only PiP with Play/Pause controls, Background Play, swipe-to-close tabs with Undo, Predictive Back, MutationObserver ad blocking, and locked Noto Sans typography."
           fi
+
