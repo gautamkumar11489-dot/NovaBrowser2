@@ -16,16 +16,25 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@v4
         with:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Unzip NOVA Browser project
+      - name: Install Android Platform 35
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER="$(command -v sdkmanager)"
+          fi
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platforms;android-35"
+
+      - name: Unzip newest NOVA Browser project
         run: |
           rm -rf work
           mkdir -p work
-          ZIP_FILE=$(ls NovaBrowser*.zip | head -n 1)
+          ZIP_FILE=$(ls -t NovaBrowser*.zip | head -n 1)
           echo "Using archive: $ZIP_FILE"
           unzip -q "$ZIP_FILE" -d work
           chmod +x work/NovaBrowser/gradlew
@@ -33,7 +42,7 @@ jobs:
       - name: Run NOVA Shield Self-Test
         working-directory: work/NovaBrowser
         run: |
-          ANDROID_JAR="$ANDROID_HOME/platforms/android-34/android.jar"
+          ANDROID_JAR="$ANDROID_HOME/platforms/android-35/android.jar"
           mkdir -p /tmp/nova-test
           javac -cp "$ANDROID_JAR" -d /tmp/nova-test \
             app/src/main/java/com/nova/browser/shield/ResourceTypeClassifier.java \
@@ -41,12 +50,21 @@ jobs:
             app/src/main/java/com/nova/browser/shield/FilterRule.java \
             app/src/main/java/com/nova/browser/shield/FilterRuleParser.java \
             app/src/main/java/com/nova/browser/shield/DomainMatcher.java \
+            app/src/main/java/com/nova/browser/shield/CosmeticFilterInjector.java \
             app/src/test/java/com/nova/browser/shield/ShieldSelfTest.java
           java -cp "/tmp/nova-test:$ANDROID_JAR" com.nova.browser.shield.ShieldSelfTest
 
-      - name: Build Debug & Release APKs + Lint
+      - name: Build Debug & Release APKs + Tests + Lint
         working-directory: work/NovaBrowser
-        run: ./gradlew clean assembleDebug assembleRelease lint
+        run: ./gradlew clean test assembleDebug assembleRelease lint
+
+      - name: Print Lint Errors on Failure
+        if: failure()
+        working-directory: work/NovaBrowser
+        run: |
+          if [ -f app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt ]; then
+            cat app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt
+          fi
 
       - name: Upload Debug APK (installable)
         uses: actions/upload-artifact@v4
@@ -71,5 +89,5 @@ jobs:
           else
             gh release create v1.1.0 NOVA-Browser-v1.1.0.apk \
               --title "NOVA Browser v1.1.0" \
-              --notes "Auto-hiding 120Hz bottom chrome, video-only PiP with Play/Pause controls, Background Play, swipe-to-close tabs with Undo, Predictive Back, MutationObserver ad blocking, and locked Noto Sans typography."
+              --notes "NOVA Browser v1.1.0 (compileSdk/targetSdk 35, zero third-party dependencies, hardened Network Security Config, background play, video-only PiP, and NOVA Shield)."
           fi
