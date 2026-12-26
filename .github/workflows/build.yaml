@@ -1,0 +1,66 @@
+name: Build NOVA Browser APK from ZIP
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Unzip NOVA Browser project
+        run: |
+          rm -rf work
+          mkdir -p work
+          ZIP_FILE=$(ls NovaBrowser*.zip | head -n 1)
+          echo "Using archive: $ZIP_FILE"
+          unzip -q "$ZIP_FILE" -d work
+          chmod +x work/NovaBrowser/gradlew
+
+      - name: Run NOVA Shield Self-Test
+        working-directory: work/NovaBrowser
+        run: |
+          ANDROID_JAR="$ANDROID_HOME/platforms/android-34/android.jar"
+          mkdir -p /tmp/nova-test
+          javac -cp "$ANDROID_JAR" -d /tmp/nova-test \
+            app/src/main/java/com/nova/browser/shield/ResourceTypeClassifier.java \
+            app/src/main/java/com/nova/browser/shield/PublicSuffixHelper.java \
+            app/src/main/java/com/nova/browser/shield/FilterRule.java \
+            app/src/main/java/com/nova/browser/shield/FilterRuleParser.java \
+            app/src/main/java/com/nova/browser/shield/DomainMatcher.java \
+            app/src/test/java/com/nova/browser/shield/ShieldSelfTest.java
+          java -cp "/tmp/nova-test:$ANDROID_JAR" com.nova.browser.shield.ShieldSelfTest
+
+      - name: Build Debug & Release APKs + Lint
+        working-directory: work/NovaBrowser
+        run: ./gradlew clean assembleDebug assembleRelease lint
+
+      - name: Upload Debug APK (installable)
+        uses: actions/upload-artifact@v4
+        with:
+          name: NOVA-Browser-Debug-APK
+          path: work/NovaBrowser/app/build/outputs/apk/debug/*.apk
+
+      - name: Upload Unsigned Release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: NOVA-Browser-Release-Unsigned-APK
+          path: work/NovaBrowser/app/build/outputs/apk/release/*.apk
+
+      - name: Upload Lint Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: NOVA-Browser-Lint-Report
+          path: work/NovaBrowser/app/build/reports/lint-results-*.html
