@@ -8,6 +8,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     steps:
       - name: Checkout repository
@@ -52,15 +54,22 @@ jobs:
           name: NOVA-Browser-Debug-APK
           path: work/NovaBrowser/app/build/outputs/apk/debug/*.apk
 
-      - name: Upload Unsigned Release APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: NOVA-Browser-Release-Unsigned-APK
-          path: work/NovaBrowser/app/build/outputs/apk/release/*.apk
-
       - name: Upload Lint Report
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: NOVA-Browser-Lint-Report
           path: work/NovaBrowser/app/build/reports/lint-results-*.html
+
+      - name: Publish APK to GitHub Releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cp work/NovaBrowser/app/build/outputs/apk/debug/app-debug.apk NOVA-Browser-v1.0.0.apk
+          if gh release view v1.0.0 >/dev/null 2>&1; then
+            gh release upload v1.0.0 NOVA-Browser-v1.0.0.apk --clobber
+          else
+            gh release create v1.0.0 NOVA-Browser-v1.0.0.apk \
+              --title "NOVA Browser v1.0.0" \
+              --notes "Installable NOVA Browser Android APK (minSdk 24, zero third-party dependencies)."
+          fi
