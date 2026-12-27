@@ -73,7 +73,8 @@ jobs:
           echo "ANDROID_NDK_HOME=$SDK_ROOT/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
 
       - name: Build native JNI libraries (arm64-v8a, armeabi-v7a, x86_64)
-        run: ./build_native.sh
+        working-directory: native/nova_shield_jni
+        run: ../../build_native.sh
 
       - name: Run Unit Tests, Debug Build & Strict Lint
         run: ./gradlew test assembleDebug lint
@@ -167,7 +168,8 @@ jobs:
 
       - name: Build native JNI libraries (arm64-v8a, armeabi-v7a, x86_64)
         if: env.HAS_KEYSTORE == 'true'
-        run: ./build_native.sh
+        working-directory: native/nova_shield_jni
+        run: ../../build_native.sh
 
       - name: Decode Release Keystore
         if: env.HAS_KEYSTORE == 'true'
