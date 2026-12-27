@@ -7,6 +7,9 @@ on:
     branches: [ main, master ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -102,3 +105,19 @@ jobs:
         with:
           name: nova-browser-lint-report
           path: app/build/reports/lint-results*.html
+
+      - name: Publish APK to GitHub Releases
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="latest"
+          APK_FILES=(app/build/outputs/apk/debug/*.apk)
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${APK_FILES[@]}" --clobber
+          else
+            gh release create "$TAG" "${APK_FILES[@]}" \
+              --title "NOVA Browser (Latest Build)" \
+              --notes "Latest automated build with native NOVA Shield (adblock-rust v0.14.0)." \
+              --latest
+          fi
