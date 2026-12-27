@@ -72,7 +72,8 @@ jobs:
           echo "ANDROID_NDK_HOME=$SDK_ROOT/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
 
       - name: Build native JNI libraries (arm64-v8a, armeabi-v7a, x86_64)
-        run: ./build_native.sh
+        working-directory: native/nova_shield_jni
+        run: ../../build_native.sh
 
       - name: Build, test, and lint Android app
         run: ./gradlew clean test assembleDebug lint
