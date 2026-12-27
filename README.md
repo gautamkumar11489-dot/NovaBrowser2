@@ -1,68 +1,64 @@
+NOVA Browser
 
+NOVA is a native Android browser written in Java. It uses Android System WebView for page rendering and includes NOVA Shield, a built-in ad and tracker blocker, plus background audio and picture-in-picture.
 
-# NOVA Browser — Tectonic Edition (v1.1.0)
+Status: personal project, not published on any app store.
 
-**NOVA — Browse Beyond.**  
-A fast, privacy-first native Android browser built with **zero third-party runtime dependencies** on Android WebView, Java 17, and Android 15 (API 35).
+Features
 
-[Download v1.1.0 APK](https://www.google.com/search?q=https%3A%2F%2Fgithub.com%2Fgautamkumar11489-dot%2FNovaBrowser2%2Freleases%2Flatest)
+• Tabs, a tab switcher with Normal, Spaces and Private modes, and session restore
+• NOVA Shield: network and cosmetic ad and tracker blocking, with a dashboard for allowlists and custom rules
+• Background audio with a media notification and lock-screen controls
+• Picture-in-picture for video on supported Android versions
+• Bookmarks, history, downloads, and encrypted backups (AES-256-GCM, PBKDF2 key derivation)
+• Homepage shortcuts, with site icons fetched only from each site's own address
 
+Requirements
 
+• Android 7.0 (API 24) or newer
+• For building: JDK 17, Android SDK platform 35 with NDK 27.2.12479018, Rust with the Android targets, and cargo-ndk
 
+Building
 
-## Feature Showcase
+1. Download the adblock-rust v0.14.0 source (see Credits), or run build_native.sh, which downloads it for you.
+2. Run ./build_native.sh to build libnova_shield_jni.so for arm64-v8a, armeabi-v7a and x86_64.
+3. Run ./gradlew assembleDebug.
 
+The CI workflow in .github/workflows/build.yml does the same steps on GitHub Actions.
 
+Credits and third-party software
 
-## What's New in v1.1.0
+NOVA is built on the work of others. Thank you to these projects and their authors.
 
-- **Zero Third-Party Dependencies**: Built purely on the Android SDK, System WebView, SQLite, `javax.crypto` (AES-256-GCM), and HTTPS REST APIs.
-- **Android 15 Ready (`compileSdk 35` / `targetSdk 35`)**: Full edge-to-edge `WindowInsets` (`systemBars | ime`) on the main shell and all full-screen panels, Predictive Back, and Android 14+ `mediaPlayback` foreground service compliance.
-- **NOVA Shield**: Enabled by default across 5 bundled filter lists (EasyList, EasyPrivacy, YouTube, URLhaus Malware, Regional IN) with per-list toggles, per-site **"Shield on &lt;site&gt;"** switch, CSS cosmetic hiding, `ServiceWorkerShield`, and 24-hour HTTPS auto-updates with SHA-256 verification and `.bak` rollback.
-- **Background Audio & Video-Only PiP**: Continuous background playback via `MediaPlaybackService` with visibility-state protection, multi-tick resume, lock-screen/Dynamic Island controls, Stop button, and glitch-free CSS-isolated video-only Picture-in-Picture.
-- **120Hz UI & Smooth Navigation**: Matte Obsidian dark theme with Oxidized Copper & Mineral Sage accents, auto-hiding bottom chrome, swipe-to-close tabs with Undo, smooth 120Hz `FullScreenPanel` back-stack animations, and in-place customization updates.
+Ad-blocking engine
 
-## Security Baseline
+• adblock-rust by Brave Software, v0.14.0. Licensed under the Mozilla Public License 2.0 (MPL-2.0). Used through a JNI wrapper in native/nova_shield_jni/. Unmodified upstream files are not included in this repository; they are downloaded at build time. Any changes to MPL-2.0 files are published under MPL-2.0.
 
-| Protection | Implementation |
-| :--- | :--- |
-| **HTTPS-Only Public Traffic** | `usesCleartextTraffic="false"` + `network_security_config.xml` scoping cleartext strictly to loopback, `.local`/`.lan`/`.home.arpa`, and standard router gateways (`192.168.0.1`, `192.168.1.1`, `10.0.0.1`). |
-| **TLS & Downgrade Defense** | Unconditional `SslErrorHandler.cancel()`, main-frame and `intent://` HTTPS-to-HTTP downgrade blocking, and `MIXED_CONTENT_NEVER_ALLOW`. |
-| **WebView Hardening** | File, content, and universal cross-origin access disabled; WebView Safe Browsing enabled; diagnostic metrics opted out. |
-| **Intent Validation** | Case-insensitive scheme blocking, `CATEGORY_BROWSABLE` with stripped URI grant flags, and strict scheme + host checks on incoming `VIEW` intents. |
-| **Isolated Private Mode** | Separate `:private` process (`PrivateBrowserActivity`, `exported="false"`, `excludeFromRecents="true"`) with `nova_private` WebView data suffix. |
-| **Encrypted Backups** | AES-256-GCM + PBKDF2WithHmacSHA256 (120,000 iterations) `.novabak` export/import via Android SAF, with `allowBackup="false"`. |
+Filter lists (bundled in app/src/main/assets/shield/)
 
-## Architecture (`com.nova.browser`)
+• EasyList and EasyPrivacy by The EasyList authors. Dual-licensed under GPLv3 and CC BY-SA 3.0.
+• uBlock Origin filters by the uBlock Origin authors. Licensed under GPLv3.
+• URLhaus filter data by abuse.ch. Licensed under CC0 1.0.
 
-- **`NovaApplication`**: Process-scoped singletons (`NovaDatabase`, `ShieldEngine`) and `:private` data directory isolation.
-- **`MainActivity` & `PrivateBrowserActivity`**: Tab lifecycle, state suspension, edge-to-edge insets, 120Hz bottom chrome, Predictive Back, PiP, and SAF backups.
-- **`shield/`**: `ShieldEngine`, `FilterListManager`, `FilterRuleParser`, `FilterRule`, `DomainMatcher`, `PublicSuffixHelper`, `ResourceTypeClassifier`, `CosmeticFilterInjector` (CSS-only), `ServiceWorkerShield`, `SitePolicyManager`, `ShieldStats`, `TrackingParamStripper`.
-- **`security/`**: `UrlResolver` (search, HTTPS-first, downgrade checks) and `BackupCrypto` (AES-256-GCM).
-- **`browser/`**: `NovaWebViewClient`, `NovaChromeClient`, `DownloadHelper`, `MediaControllerHelper`, `MediaPlaybackService` + `StopReceiver`.
-- **`storage/`**: `NovaDatabase` (SQLite v2 with non-destructive migrations & indexes) and `BrowserStore`.
-- **`integration/`**: `BackupManager`, `GoogleAuthManager` (optional OAuth 2.0 PKCE, disabled when unconfigured), `GoogleDriveBackupClient`, `ExternalServiceHandoff`.
-- **`ui/`**: `ThemeManager`, `FullScreenPanel`, `HomepageController`, `SpacesController`, `TabSwitcherController`, `ChatController`, `LibraryController`, `SettingsController`, `ShieldDashboardController`.
+Rust crates (used by the JNI wrapper)
 
-## Building & Release Signing
+• jni (MIT or Apache-2.0)
+• serde and serde_json (MIT or Apache-2.0)
 
-Requires **JDK 17** and **Android SDK Platform 35** (AGP `8.7.3`, Gradle `8.9`):
+Platform
 
-```bash
-./gradlew clean test assembleDebug lint
-```
+• Android SDK and Android System WebView by Google, under the Apache License 2.0.
 
-For signed release builds, pass signing credentials via environment variables or Gradle properties (never commit keystores or secrets):
+The full licence texts and notices are in THIRD_PARTY_LICENSES.md and app/src/main/assets/shield/ATTRIBUTION.txt.
 
-```bash
-export NOVA_KEYSTORE_PATH=/path/to/release.jks
-export NOVA_KEYSTORE_PASSWORD=***
-export NOVA_KEY_ALIAS=nova
-export NOVA_KEY_PASSWORD=***
-./gradlew assembleRelease
-```
+Source availability
 
-## Optional Google Drive Backup & Attribution
+The source for this app is in this repository. If you receive a copy of the APK, the source code for the GPLv3 components (the filter lists and any uBlock Origin resources) is available at [repository URL].
 
-- Encrypted local `.novabak` backups work 100% offline; Google Drive sync stays gracefully disabled until `google_oauth_client_id` is configured in `app/src/main/res/values/strings.xml`.
-- Bundled filter list attributions (GPLv3, CC BY-SA 3.0, CC0 1.0) are listed in `app/src/main/assets/shield/ATTRIBUTION.txt`.
+Trademarks and affiliation
+
+NOVA is an independent project. It is not affiliated with, endorsed by or sponsored by Brave Software, Google or the authors of the filter lists. "Brave" and the Brave logo are trademarks of Brave Software, Inc.
+
+Licence
+
+NOVA's own Java and resource code is licensed under [your chosen licence]. Third-party components keep the licences listed above.
