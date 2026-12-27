@@ -70,10 +70,22 @@ jobs:
           yes | "$SDKMANAGER" --licenses > /dev/null || true
           "$SDKMANAGER" --install "platforms;android-35" "ndk;${NDK_VERSION}"
           echo "ANDROID_NDK_HOME=$SDK_ROOT/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$SDK_ROOT/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
 
       - name: Build native JNI libraries (arm64-v8a, armeabi-v7a, x86_64)
         working-directory: native/nova_shield_jni
-        run: ../../build_native.sh
+        run: |
+          mkdir -p ../../app/src/main/jniLibs
+          cargo ndk \
+            -t arm64-v8a \
+            -t armeabi-v7a \
+            -t x86_64 \
+            --platform 24 \
+            -o ../../app/src/main/jniLibs \
+            build --release
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            ls -lh "../../app/src/main/jniLibs/$abi/libnova_shield_jni.so"
+          done
 
       - name: Build, test, and lint Android app
         run: ./gradlew clean test assembleDebug lint
